@@ -1,0 +1,130 @@
+import Foundation
+
+// --- Extension for Formatting ---
+extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let divisor = pow(10.0, Double(places))
+        return (self * divisor).rounded() / divisor
+    }
+}
+
+// --- Input Validation Function ---
+func getPositiveDouble(prompt: String) -> Double {
+    while true {
+        print(prompt)
+        if let input = readLine(), let value = Double(input), value > 0 {
+            return value
+        }
+        print("❌ Please enter a valid positive number.\n")
+    }
+}
+
+func getUserChoice(prompt: String) -> String {
+    print(prompt)
+    return readLine()?.lowercased() ?? "no"
+}
+
+// --- Initial Setup ---
+print("╔════════════════════════════════════╗")
+print("║    Shed Planning Assistant         ║")
+print("║    (All dimensions in feet)        ║")
+print("╚════════════════════════════════════╝\n")
+
+// --- Yard Dimensions ---
+print("--- Step 1: Enter Your Yard Dimensions ---")
+let yardWidth = getPositiveDouble(prompt: "How wide is your yard (in feet)?")
+let yardDepth = getPositiveDouble(prompt: "How deep is your yard (in feet)?")
+
+let yardArea = yardWidth * yardDepth
+
+print("\n✅ Your yard dimensions: \(yardWidth) ft × \(yardDepth) ft")
+print("   Total yard area: \(yardArea.rounded(toPlaces: 2)) square feet\n")
+
+// Validate yard area before proceeding
+if yardArea <= 0 {
+    print("❌ Invalid yard area. The yard must have positive dimensions.")
+    print("Please restart the program.\n")
+    exit(1)
+}
+
+// --- Shed Calculation Loop ---
+var shedOptions: [(width: Double, depth: Double, area: Double, remaining: Double)] = []
+var keepGoing = true
+var shedNumber = 1
+
+print("--- Step 2: Calculate Shed Sizes ---\n")
+
+while keepGoing {
+    print("Shed Option #\(shedNumber):")
+    let shedWidth = getPositiveDouble(prompt: "  How wide should the shed be (in feet)?")
+    let shedDepth = getPositiveDouble(prompt: "  How deep should the shed be (in feet)?")
+    
+    let shedArea = shedWidth * shedDepth
+    let remainingYardArea = yardArea - shedArea
+    
+    // --- Edge Case: Shed Exceeds Yard ---
+    if shedArea > yardArea {
+        print("\n⚠️  Warning: This shed (\(shedArea.rounded(toPlaces: 2)) sq ft) exceeds your yard area!")
+        print("   Please enter smaller dimensions.\n")
+        continue
+    }
+    
+    // --- Edge Case: Negative Remaining Space ---
+    if remainingYardArea < 0 {
+        print("\n⚠️  Warning: This would leave negative yard space!")
+        print("   Please enter smaller dimensions.\n")
+        continue
+    }
+    
+    // Store this option
+    shedOptions.append((width: shedWidth, depth: shedDepth, area: shedArea, remaining: remainingYardArea))
+    
+    // Final Output for this option
+    print("\n✅ Shed Option #\(shedNumber) Summary:")
+    print("   Shed size: \(shedWidth) ft × \(shedDepth) ft")
+    print("   Shed area: \(shedArea.rounded(toPlaces: 2)) square feet")
+    print("   Remaining yard space: \(remainingYardArea.rounded(toPlaces: 2)) square feet")
+    print("   Percentage of yard used: \((shedArea / yardArea * 100).rounded(toPlaces: 2))%\n")
+    
+    // Ask to add another shed option
+    let response = getUserChoice(prompt: "Would you like to calculate another shed size? (yes/no)")
+    
+    if response == "no" {
+        keepGoing = false
+    } else if response == "yes" {
+        shedNumber += 1
+        print()
+    } else {
+        print("⚠️  Input not recognized. Proceeding to summary.\n")
+        keepGoing = false
+    }
+}
+
+// --- Final Summary ---
+print("\n╔════════════════════════════════════╗")
+print("║        Planning Summary            ║")
+print("╚════════════════════════════════════╝\n")
+
+print("📐 Your Yard: \(yardWidth) ft × \(yardDepth) ft = \(yardArea.rounded(toPlaces: 2)) sq ft\n")
+
+if shedOptions.isEmpty {
+    print("No shed options were saved.")
+} else {
+    print("--- All Shed Options ---")
+    for (index, option) in shedOptions.enumerated() {
+        print("\nOption \(index + 1):")
+        print("  Shed: \(option.width) ft × \(option.depth) ft")
+        print("  Shed area: \(option.area.rounded(toPlaces: 2)) sq ft")
+        print("  Remaining yard: \(option.remaining.rounded(toPlaces: 2)) sq ft")
+        print("  Yard usage: \((option.area / yardArea * 100).rounded(toPlaces: 2))%")
+    }
+    
+    // Find the option with the most remaining space
+    if let maxOption = shedOptions.max(by: { $0.remaining < $1.remaining }) {
+        print("\n💡 Recommendation: Option with most remaining space")
+        print("   \(maxOption.width) ft × \(maxOption.depth) ft shed")
+        print("   Leaves \(maxOption.remaining.rounded(toPlaces: 2)) sq ft of yard space")
+    }
+}
+
+print("\n✨ Excellent! Be safe building your shed!\n")
